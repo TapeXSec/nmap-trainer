@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тренажёр: сеть и Nmap</title>
+<meta name="description" content="Термины сети и Nmap простыми словами, быстрые вопросы и тест. Прямо в браузере.">
+<meta name="theme-color" content="#07090c">
+<link rel="canonical" href="https://tapexsec.github.io/nmap-trainer/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090c'/%3E%3Cpath d='M8 10l6 6-6 6M16 22h8' fill='none' stroke='%238FD9B6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tapexsec.github.io/nmap-trainer/">
+<meta property="og:title" content="Тренажёр: сеть и Nmap">
+<meta property="og:description" content="45 терминов простыми словами, команды Nmap и тест на 34 вопроса. Прямо в браузере.">
+<meta property="og:image" content="https://tapexsec.github.io/nmap-trainer/assets/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  /* одна тёмная тема: ночное небо и окно терминала */
+  --bg:#07090c; --surface:rgba(18,22,31,.72); --surface-solid:#11151d; --ink:#e9eef3; --muted:#8a94a3; --line:rgba(255,255,255,.11);
+  --accent:#8FD9B6; --accent-soft:rgba(143,217,182,.12); --accent-ink:#04130a;
+  --open:#8FD9B6; --closed:#8a94a3; --filtered:#f5c26b; --sudo:#ff7b8a;
+  --code-bg:rgba(8,10,16,.66); --good-bg:rgba(143,217,182,.14); --bad-bg:rgba(255,123,138,.14);
+  --f-head:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono","JetBrainsMono Nerd Font",ui-monospace,"DejaVu Sans Mono",monospace;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:880px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-head);text-wrap:balance;margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.35rem;font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.02rem;font-weight:600}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:.92em}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,.crow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kicker{font:600 .75rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.note{font-size:.9rem;color:var(--muted)}
+.warn{font-size:.9rem;color:var(--sudo)}
+.btn{font:600 .88rem var(--f-body);background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;flex:none;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.no{background:var(--sudo)} .btn.yes{background:var(--open)}
+.btn.big{padding:12px 16px;font-size:1rem;justify-content:center}
+.bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.field{font:1rem var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:240px;max-width:100%}
+
+/* шапка */
+.top{padding-block:22px 6px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.brand{font:800 1.05rem var(--f-head);color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:center}
+.brand .dot{width:10px;height:10px;border-radius:3px;background:var(--accent)}
+.crumbs{font-size:.9rem;color:var(--muted)}
+.crumbs a{color:var(--muted)}
+
+/* главная */
+.hero{padding-block:22px 18px;display:grid;gap:10px}
+.lede{max-width:62ch;color:var(--muted)}
+.law{font-size:.88rem;color:var(--muted);border-left:3px solid var(--filtered);padding-left:10px;max-width:62ch}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.room-card{display:grid;grid-template-rows:auto 1fr;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.room-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.banner{background:var(--code-bg);padding:22px 18px;font:600 .85rem/1.6 var(--f-mono);color:var(--muted);white-space:pre;overflow:hidden}
+.banner b{color:var(--accent)} .banner .g{color:var(--open)}
+.room-body{padding:16px 18px;display:grid;gap:10px;align-content:start}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:600 .72rem var(--f-mono);letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.prog{display:grid;gap:4px}
+.prog span{font:600 .78rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* комната */
+.room-head{padding-block:12px 0;display:grid;gap:10px}
+.room-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-top:8px}
+.room-tabs a{font:600 .98rem var(--f-head);color:var(--muted);text-decoration:none;padding:10px 16px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.room-tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+.room-tabs a:hover{color:var(--ink)}
+.panel{padding-block:18px 0;display:grid;gap:14px}
+
+/* задания */
+details.task{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.task > summary{list-style:none;display:flex;gap:12px;align-items:center;padding:14px 16px;cursor:pointer}
+details.task > summary::-webkit-details-marker{display:none}
+.tnum{flex:none;font:600 .78rem var(--f-mono);padding:4px 10px;border-radius:6px;background:var(--accent);color:var(--accent-ink)}
+.ttitle{flex:1;min-width:0;font:600 1.02rem var(--f-head)}
+.tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;color:transparent}
+details.task.done .tick{background:var(--open);border-color:var(--open);color:var(--accent-ink)}
+details.task.done .tnum{background:var(--open)}
+.chev{flex:none;color:var(--muted);transition:transform .15s}
+details.task[open] .chev{transform:rotate(90deg)}
+.tbody{padding:4px 16px 18px;display:grid;gap:14px;border-top:1px solid var(--line);padding-top:16px}
+.qs{display:grid;gap:14px;background:var(--bg);border-radius:10px;padding:14px}
+.qs > .kicker{color:var(--muted)}
+.qa{display:grid;gap:6px}
+.qa .qtext{font-weight:500}
+.qa form{display:flex;gap:8px;flex-wrap:wrap}
+.qa .field{flex:1 1 220px;width:auto}
+.qa.ok .field{border-color:var(--open);background:var(--good-bg)}
+.qa .msg{font-size:.88rem}
+.qa.ok .msg{color:var(--open)} .qa.bad .msg{color:var(--sudo)}
+.qa.bad .field{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* содержимое */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.step{background:var(--bg);border-radius:10px;padding:12px;display:grid;gap:4px;align-content:start}
+.step b{font-family:var(--f-head)}
+.states{display:grid;gap:8px}
+.state{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:baseline}
+.pill{font:600 .82rem var(--f-mono);padding:2px 10px;border-radius:999px;justify-self:start;border:1px solid currentColor}
+.p-open{color:var(--open)} .p-closed{color:var(--closed)} .p-filtered{color:var(--filtered)}
+.syntax{background:var(--code-bg);border-radius:10px;padding:14px 16px;font:600 1.05rem var(--f-mono);overflow-x:auto}
+.syntax .o{color:var(--accent)} .syntax .t{color:var(--filtered)}
+.targets{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px}
+.targets code{color:var(--accent)}
+.term-out{background:var(--code-bg);border-radius:8px;padding:12px 14px;overflow-x:auto;font:.86rem/1.6 var(--f-mono);white-space:pre;margin:0}
+.term-out .cmd{color:var(--accent);font-weight:600}
+.term-out .n{display:inline-block;min-width:1.4em;text-align:center;font-size:.72rem;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:999px;margin-left:6px}
+.term-out .ok{color:var(--open);font-weight:600}
+.ex{display:grid;gap:8px}
+.ex ol{margin:0;padding-left:1.4em;display:grid;gap:4px}
+
+/* списки с самопроверкой */
+.cheat-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.cheat{display:grid;gap:18px}
+.cgroup{display:grid;gap:2px}
+.cgroup h3{padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.crow{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:7px 6px;border-radius:6px}
+.crow > code,.crow > .term{font-weight:600;color:var(--accent)}
+.term{font-family:var(--f-head);font-size:1rem}
+.crow .body{display:grid;gap:4px;min-width:0}
+.crow details{font-size:.93rem;color:var(--muted)}
+.crow summary{cursor:pointer;color:var(--accent);font-size:.85rem;width:max-content}
+.crow details p{padding-top:4px;max-width:65ch}
+.hide .crow{cursor:pointer}
+.hide .crow .m,.hide .crow details{filter:blur(6px);user-select:none;pointer-events:none;transition:filter .15s}
+.hide .crow.shown .m,.hide .crow.shown details{filter:none;user-select:auto;pointer-events:auto}
+.hide .crow:hover{background:var(--accent-soft)}
+.s{font:600 .68rem var(--f-mono);font-style:normal;color:var(--sudo);border:1px solid var(--sudo);border-radius:4px;padding:0 4px}
+.empty{color:var(--muted);font-style:italic}
+details.hintbox{background:var(--accent-soft);border-radius:10px;padding:10px 14px}
+details.hintbox summary{cursor:pointer;color:var(--accent);font-weight:600}
+details.hintbox p{padding-top:6px}
+.search-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+
+/* рукопожатие */
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hs figure{margin:0;background:var(--bg);border-radius:10px;padding:10px;display:grid;gap:6px}
+.hs figcaption{font-size:.88rem;color:var(--muted)}
+.hs svg{width:100%;height:auto;display:block}
+.hs .life{stroke:var(--line);stroke-width:2}
+.hs .who{fill:var(--muted);font:600 12px var(--f-mono)}
+.hs .msg{stroke-width:2;fill:none}
+.hs .lab{font:600 12px var(--f-mono)}
+.c-ink{stroke:var(--ink);fill:var(--ink)} .c-open{stroke:var(--open);fill:var(--open)} .c-closed{stroke:var(--closed);fill:var(--closed)} .c-filt{stroke:var(--filtered);fill:var(--filtered)}
+.hs .lab.c-ink,.hs .lab.c-open,.hs .lab.c-closed,.hs .lab.c-filt{stroke:none}
+
+/* порты */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.94rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .75rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td.num{font:600 1rem var(--f-mono);color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.range{background:var(--bg);border-radius:10px;padding:12px;display:grid;gap:4px;align-content:start}
+.range b{font:600 1rem var(--f-mono);color:var(--accent);font-variant-numeric:tabular-nums}
+.story{background:var(--accent-soft);border-radius:10px;padding:14px;display:grid;gap:8px}
+.story p{max-width:65ch}
+
+/* тренировка */
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+.modes button{font:500 .92rem var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.modes button[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.modes .mt{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.6rem;color:transparent}
+.modes .mt.on{background:var(--open);border-color:var(--open);color:var(--accent-ink)}
+.mode-desc{color:var(--muted);max-width:65ch}
+.trainer{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.tctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.stat{font:600 .85rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.92rem;background:var(--bg)}
+.chip span code{font-weight:600}
+.chip input:checked + span{border-color:var(--accent);background:var(--accent-soft)}
+.chip input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.chip input:disabled + span{opacity:.4;cursor:not-allowed}
+.grp{display:grid;gap:8px}
+.grp > .lbl{font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.out{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:4;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center}
+.out code{flex:1;min-width:0;font-size:1rem;font-weight:600;overflow-x:auto;white-space:nowrap}
+.out .sudo-w{color:var(--sudo)}
+.explain{display:grid;gap:6px;border-top:1px dashed var(--line);padding-top:14px}
+.explain ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.explain li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px}
+.explain li code{color:var(--accent);font-weight:600}
+.flash{min-height:190px;display:grid;place-items:center;text-align:center;gap:10px;padding:22px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);cursor:pointer;width:100%;font:inherit;color:inherit}
+.flash .front{font:800 clamp(1.5rem,5vw,2.1rem) var(--f-head);overflow-wrap:anywhere}
+.flash .front.mono{font-family:var(--f-mono);font-weight:600}
+.flash .front.desc{font:600 1.15rem/1.45 var(--f-head);max-width:46ch}
+.flash .q-small{font-size:.9rem;color:var(--muted)}
+.flash .back{display:grid;gap:6px;max-width:58ch}
+.flash .back b{font-size:1.1rem}
+.flash .hint{font-size:.85rem;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pairs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px}
+.pairs .col{display:grid;gap:8px;align-content:start}
+.tile{text-align:left;font:.95rem/1.35 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:48px}
+.tile.mono{font-family:var(--f-mono);font-weight:600}
+.tile.sel{border-color:var(--accent);background:var(--accent-soft)}
+.tile.done{background:var(--good-bg);border-color:var(--open);opacity:.55;cursor:default}
+.tile.err{background:var(--bad-bg);border-color:var(--sudo)}
+.task-text{font:600 1.1rem/1.4 var(--f-head)}
+.cmdline{display:flex;gap:8px;flex-wrap:wrap}
+.cmdline .field{flex:1 1 260px;width:auto}
+.check{display:grid;gap:4px;padding:10px 12px;border-radius:8px;font-size:.95rem;background:var(--accent-soft)}
+.check.ok{background:var(--good-bg)} .check.bad{background:var(--bad-bg)}
+.tf-st{font:600 clamp(1.15rem,3.6vw,1.4rem)/1.4 var(--f-head);min-height:4.2em;display:grid;place-items:center;text-align:center;padding:10px;border-radius:12px;background:var(--bg);transition:background .15s}
+.tf-st.ok{background:var(--good-bg)} .tf-st.bad{background:var(--bad-bg)}
+.timer{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--accent);width:100%}
+.misses{display:grid;gap:6px;text-align:left;margin:0;padding-left:1.2em}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:600 .85rem var(--f-mono);color:var(--muted)}
+.q{font:600 1.12rem/1.4 var(--f-head)}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;font:1rem var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+.opt.mono{font-family:var(--f-mono)}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--good-bg);border-color:var(--open)}
+.opt.wrong{background:var(--bad-bg);border-color:var(--sudo)}
+.fb{font-size:.95rem;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+.qfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.result{display:grid;gap:10px;text-align:center;padding-block:10px}
+.result .big{font:800 2.4rem var(--f-head)}
+.done-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--accent-soft);border-radius:12px;padding:14px 16px}
+
+
+/* ===== ночное небо и окна терминала ===== */
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(1px 1px at 23px 41px,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(1px 1px at 137px 89px,rgba(255,255,255,.35),transparent 60%),
+    radial-gradient(1.5px 1.5px at 211px 167px,rgba(255,255,255,.45),transparent 60%),
+    radial-gradient(1px 1px at 67px 203px,rgba(255,255,255,.3),transparent 60%),
+    radial-gradient(1px 1px at 173px 19px,rgba(255,255,255,.4),transparent 60%),
+    radial-gradient(ellipse 70% 55% at 85% 105%,rgba(40,80,170,.28),transparent 70%),
+    radial-gradient(ellipse 60% 45% at 5% -5%,rgba(60,70,120,.18),transparent 70%);
+  background-size:240px 240px,240px 240px,240px 240px,240px 240px,240px 240px,100% 100%,100% 100%;
+  background-repeat:repeat,repeat,repeat,repeat,repeat,no-repeat,no-repeat}
+.room-card,.trainer,details.task,.search-bar,.done-bar,.modes button,.room-tabs{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.room-card,.trainer,details.task,.search-bar{box-shadow:0 10px 40px rgba(0,0,0,.45);border-color:var(--line)}
+.room-tabs,nav.room-tabs{background:rgba(5,7,12,.78)}
+body::before{background:rgba(5,7,12,.9)}
+.btn{color:var(--accent-ink)}
+.btn.ghost{color:var(--accent)}
+.tnum{color:var(--accent-ink)}
+.term-out,.banner,.syntax{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--code-bg);padding-top:42px!important;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.term-out::before,.banner::before,.syntax::before{content:"терминал";position:absolute;inset:0 0 auto;height:30px;line-height:30px;padding-left:66px;
+  font:400 .78rem var(--f-body);color:var(--muted);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;background-color:rgba(255,255,255,.03);
+  background-image:radial-gradient(circle 5px at 18px 15px,#ff5f57 95%,transparent 100%),radial-gradient(circle 5px at 35px 15px,#febc2e 95%,transparent 100%),radial-gradient(circle 5px at 52px 15px,#28c840 95%,transparent 100%);
+  background-repeat:no-repeat;white-space:nowrap}
+.term-out{color:var(--ink)}
+.term-out .cmd{color:var(--accent)}
+.banner{margin:12px 12px 0;color:var(--muted)}
+.banner b{color:var(--accent)}
+.out{background:rgba(8,10,16,.9);border-color:var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.out code{color:var(--accent)}
+.out code .sudo-w{color:var(--sudo)}
+.pill{background:rgba(255,255,255,.03)}
+
+
+@media (max-width:640px){
+  .rooms,.steps,.hs,.ranges{grid-template-columns:1fr}
+  .crow{grid-template-columns:minmax(0,1fr) auto}
+  .crow .m,.crow .body{grid-column:1 / -1}
+  .explain li{grid-template-columns:1fr;gap:0}
+  .state{grid-template-columns:1fr;gap:2px}
+  .pairs{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  .room-tabs a{flex:1;text-align:center;padding-inline:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+html,body{margin:0}
+[hidden]{display:none!important}
+.panel,.tbody,.ex,.trainer,.qs,.qa,.cheat,.cgroup{grid-template-columns:minmax(0,1fr)}
+.brand{font:600 .88rem var(--f-mono);letter-spacing:.14em;color:var(--muted)} .brand b{color:var(--accent)}
+.room-tabs a{display:flex;gap:8px;align-items:center}
+.room-tabs small{font:600 .72rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.qa form .btn{min-height:44px} .qa .field{min-height:44px;font-size:16px}
+.modes .chips{gap:8px}
+.opt{min-height:48px;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:26px;font-size:.95rem}
+.result .qfoot{margin-top:6px}
+@media (max-width:640px){.room-tabs a{justify-content:center;font-size:.92rem;padding-inline:4px} .crow{padding-block:9px} .qa form .btn{flex:1 1 0;justify-content:center} .qa .field{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><div class="brand"><b>TAPE</b> // CYBERSECURITY</div></div>
+<div class="room-head">
+  <h1>Сеть и Nmap</h1>
+  <p class="lede">Читайте объяснения, сразу отвечайте на короткие вопросы, а в конце пройдите тест. Прогресс сохраняется в вашем браузере.</p>
+  <div class="prog" id="prog"><div class="bar"><i></i></div><span>Пройдено 0%</span></div>
+</div>
+<nav class="room-tabs" aria-label="Разделы">
+  <a href="#terms">Термины <small data-count="terms"></small></a>
+  <a href="#nmap">Nmap <small data-count="nmap"></small></a>
+  <a href="#test">Тест</a>
+</nav>
+<main>
+  <div class="panel" data-panel="terms">
+    <div class="search-bar">
+      <input class="field" id="termSearch" type="search" placeholder="Найти: ssh, порт, dns…" aria-label="Поиск по словарю" autocomplete="off" spellcheck="false">
+      <button class="btn ghost" type="button" id="termHide" aria-pressed="false">Скрыть описания</button>
+    </div>
+
+    <p class="empty" id="noTerm" hidden>Такого термина здесь нет.</p>
+    <details class="task" open>
+      <summary><span class="tnum">Тема 1</span><span class="ttitle">Протоколы: правила общения</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <p>Протокол это набор правил, по которым программы понимают друг друга. Нажмите «подробнее», чтобы увидеть пример.</p>
+        <div class="cheat term-box" data-group="0"></div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="t1" data-ans="22" data-hint="Между FTP (21) и Telnet (23)."><p class="qtext">На каком порту по умолчанию работает SSH?</p></div>
+          <div class="qa" data-id="t2" data-ans="udp" data-hint="«Отправил и забыл»."><p class="qtext">Какой протокол отправляет данные без подтверждения доставки?</p></div>
+          <div class="qa" data-id="t3" data-ans="dns" data-hint="Телефонная книга интернета."><p class="qtext">Какой протокол переводит имена сайтов в IP-адреса?</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 2</span><span class="ttitle">Подключение по TCP и рукопожатие</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <p>Перед передачей данных две программы по TCP обмениваются тремя сообщениями: <code>SYN</code> → <code>SYN-ACK</code> → <code>ACK</code>. По ответу на <code>SYN</code> nmap и решает, открыт ли порт.</p>
+        <div class="hs">
+          <figure>
+            <svg viewBox="0 0 220 170" role="img" aria-label="Открытый порт: SYN, в ответ SYN-ACK, затем ACK">
+              <defs>
+                <marker id="aI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="c-ink"/></marker>
+                <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="c-open"/></marker>
+              </defs>
+              <text x="40" y="16" text-anchor="middle" class="who">nmap</text>
+              <text x="180" y="16" text-anchor="middle" class="who">сервер</text>
+              <line x1="40" y1="24" x2="40" y2="164" class="life"/><line x1="180" y1="24" x2="180" y2="164" class="life"/>
+              <line x1="42" y1="44" x2="176" y2="66" class="msg c-ink" marker-end="url(#aI)"/>
+              <text x="110" y="46" text-anchor="middle" class="lab c-ink">SYN</text>
+              <line x1="178" y1="88" x2="44" y2="110" class="msg c-open" marker-end="url(#aO)"/>
+              <text x="110" y="90" text-anchor="middle" class="lab c-open">SYN-ACK</text>
+              <line x1="42" y1="130" x2="176" y2="152" class="msg c-ink" marker-end="url(#aI)"/>
+              <text x="110" y="132" text-anchor="middle" class="lab c-ink">ACK</text>
+            </svg>
+            <figcaption><span class="pill p-open">open</span> Ответ SYN-ACK: «согласен, подключайся».</figcaption>
+          </figure>
+          <figure>
+            <svg viewBox="0 0 220 170" role="img" aria-label="Закрытый порт: SYN, в ответ RST">
+              <defs>
+                <marker id="bI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="c-ink"/></marker>
+                <marker id="bC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="c-closed"/></marker>
+              </defs>
+              <text x="40" y="16" text-anchor="middle" class="who">nmap</text>
+              <text x="180" y="16" text-anchor="middle" class="who">сервер</text>
+              <line x1="40" y1="24" x2="40" y2="164" class="life"/><line x1="180" y1="24" x2="180" y2="164" class="life"/>
+              <line x1="42" y1="44" x2="176" y2="66" class="msg c-ink" marker-end="url(#bI)"/>
+              <text x="110" y="46" text-anchor="middle" class="lab c-ink">SYN</text>
+              <line x1="178" y1="88" x2="44" y2="110" class="msg c-closed" marker-end="url(#bC)"/>
+              <text x="110" y="90" text-anchor="middle" class="lab c-closed">RST</text>
+            </svg>
+            <figcaption><span class="pill p-closed">closed</span> Ответ RST: «здесь никого». В nmap это <code>conn-refused</code>.</figcaption>
+          </figure>
+          <figure>
+            <svg viewBox="0 0 220 170" role="img" aria-label="Фильтруемый порт: SYN теряется, ответа нет">
+              <defs>
+                <marker id="cI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="c-ink"/></marker>
+              </defs>
+              <text x="40" y="16" text-anchor="middle" class="who">nmap</text>
+              <text x="180" y="16" text-anchor="middle" class="who">сервер</text>
+              <line x1="40" y1="24" x2="40" y2="164" class="life"/><line x1="180" y1="24" x2="180" y2="164" class="life"/>
+              <line x1="42" y1="44" x2="118" y2="56" class="msg c-ink" marker-end="url(#cI)"/>
+              <text x="82" y="42" text-anchor="middle" class="lab c-ink">SYN</text>
+              <path d="M124 50l12 12M136 50l-12 12" class="msg c-filt"/>
+              <text x="110" y="104" text-anchor="middle" class="lab c-filt">нет ответа</text>
+              <text x="110" y="122" text-anchor="middle" class="lab c-filt">(файрвол)</text>
+            </svg>
+            <figcaption><span class="pill p-filtered">filtered</span> Ответа нет: пакет отбросил файрвол. В nmap это <code>no-response</code>.</figcaption>
+          </figure>
+        </div>
+        <div class="cheat term-box" data-group="1"></div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="t4" data-ans="syn" data-hint="Synchronize."><p class="qtext">Какой пакет клиент отправляет первым?</p></div>
+          <div class="qa" data-id="t5" data-ans="rst|reset" data-hint="Reset."><p class="qtext">Чем отвечает закрытый порт?</p></div>
+          <div class="qa" data-id="t6" data-ans="filtered" data-hint="Ответа нет, его «отфильтровали»."><p class="qtext">Как nmap назовёт порт, если ответа не пришло?</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 3</span><span class="ttitle">Адреса и сеть</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <p>IP-адрес выбирает компьютер, порт выбирает программу на нём. Как дом и квартира.</p>
+        <div class="cheat term-box" data-group="2"></div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="t7" data-ans="127.0.0.1|localhost" data-hint="Начинается со 127."><p class="qtext">Какой адрес у «этого же компьютера»?</p></div>
+          <div class="qa" data-id="t8" data-ans="256" data-hint="Меняется только последнее число: от 0 до 255."><p class="qtext">Сколько адресов в подсети /24?</p></div>
+          <div class="qa" data-id="t9" data-ans="mac|mac-адрес|mac адрес" data-hint="Три латинские буквы."><p class="qtext">Как называется физический адрес сетевой карты?</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 4</span><span class="ttitle">Порты: откуда номера</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <div class="story">
+          <h3>Почему SSH именно на 22</h3>
+          <p>В 1995 году финский программист Тату Юлёнен написал SSH. Ему нужен был стандартный номер порта, и он попросил его у IANA, организации, которая ведёт реестр номеров. Он выбрал 22: номер был свободен и стоял ровно между FTP (21) и Telnet (23). SSH как раз должен был заменить эти программы, которые передавали пароли открытым текстом. Номер закрепили, и с тех пор SSH по умолчанию живёт на 22.</p>
+          <p class="note">Номер порта это договорённость, а не закон. SSH можно запустить, например, на 2222. Поэтому nmap только угадывает службу по номеру, а точно узнаёт её с <code>-sV</code>.</p>
+        </div>
+        <h3>Три диапазона</h3>
+        <div class="ranges">
+          <div class="range"><b>0–1023</b><span>Системные. Для известных служб. В Linux занять их может только root.</span></div>
+          <div class="range"><b>1024–49151</b><span>Зарегистрированные. Для программ: базы данных, игры, веб-приложения.</span></div>
+          <div class="range"><b>49152–65535</b><span>Временные. Ваш компьютер берёт такой номер на своей стороне при каждом подключении.</span></div>
+        </div>
+        <h3>Популярные порты</h3>
+        <div class="tbl"><table>
+          <thead><tr><th>Порт</th><th>Служба</th><th>Для чего</th></tr></thead>
+          <tbody id="portRows"></tbody>
+        </table></div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="t10" data-ans="23" data-hint="Сразу после SSH."><p class="qtext">Какой порт у Telnet?</p></div>
+          <div class="qa" data-id="t11" data-ans="443" data-hint="Сайты с замком в браузере."><p class="qtext">Какой порт у HTTPS?</p></div>
+          <div class="qa" data-id="t12" data-ans="1023|0-1023|0–1023" data-hint="Смотрите блок «Три диапазона», первый из них."><p class="qtext">До какого номера идут системные порты, которые в Linux может занять только root?</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 5</span><span class="ttitle">Службы и защита</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <div class="cheat term-box" data-group="3"></div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="t13" data-ans="файрвол|firewall|брандмауэр|межсетевой экран|firewalld" data-hint="По-английски firewall."><p class="qtext">Как называется фильтр, который решает, какие подключения пропустить?</p></div>
+          <div class="qa" data-id="t14" data-ans="cve" data-hint="Три латинские буквы."><p class="qtext">Как называется общий номер известной уязвимости?</p></div>
+        </div>
+      </div>
+    </details>
+    <div class="done-bar"><span>Термины разобрали. Дальше сам сканер.</span><a class="btn" href="#nmap">Перейти к Nmap →</a></div>
+  </div>
+  <div class="panel" data-panel="nmap" hidden>
+    <details class="task" open>
+      <summary><span class="tnum">Тема 1</span><span class="ttitle">Как работает nmap</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <p>Nmap отправляет на компьютер сетевые пакеты и по ответам узнаёт три вещи.</p>
+        <div class="steps">
+          <div class="step"><b>1. Включён ли</b><span class="muted">Отвечает ли компьютер вообще.</span></div>
+          <div class="step"><b>2. Какие порты открыты</b><span class="muted">Программа, которая ждёт подключений, занимает порт.</span></div>
+          <div class="step"><b>3. Что там работает</b><span class="muted">Какая программа и версия, иногда какая ОС.</span></div>
+        </div>
+        <h3>Состояния портов</h3>
+        <div class="states">
+          <div class="state"><span class="pill p-open">open</span><span>открыт, там работает программа</span></div>
+          <div class="state"><span class="pill p-closed">closed</span><span>компьютер ответил, но программы на порту нет</span></div>
+          <div class="state"><span class="pill p-filtered">filtered</span><span>ответа нет, скорее всего, пакеты блокирует файрвол</span></div>
+        </div>
+        <p class="note">Откуда nmap это знает, показано во вкладке <a href="#terms">«Термины»</a>, тема 2.</p>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="n1" data-ans="1000" data-hint="Это «самые популярные» порты."><p class="qtext">Сколько портов nmap проверяет, если не указать опции?</p></div>
+          <div class="qa" data-id="n2" data-ans="closed" data-hint="Компьютер ответил, но программы нет."><p class="qtext">Как называется состояние порта, на котором никто не ждёт подключений?</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 2</span><span class="ttitle">Вид команды и цели</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <div class="syntax">nmap <span class="o">[опции]</span> <span class="t">цель</span></div>
+        <div class="targets">
+          <code>localhost</code><span>этот же компьютер (127.0.0.1)</span>
+          <code>192.168.1.1</code><span>один адрес</span>
+          <code>192.168.1.1-20</code><span>диапазон адресов</span>
+          <code>192.168.1.0/24</code><span>вся подсеть, 256 адресов</span>
+          <code>example.com</code><span>имя сайта</span>
+        </div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="n3" data-ans="192.168.1.0/24" data-hint="Последнее число 0, потом /24."><p class="qtext">Как записать всю домашнюю подсеть 192.168.1.x одной целью?</p></div>
+          <div class="qa" data-id="n4" data-ans="192.168.1.1-20" data-hint="Через дефис в последнем числе."><p class="qtext">Как записать адреса с 192.168.1.1 по 192.168.1.20?</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 3</span><span class="ttitle">Опции</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <div class="cheat-bar">
+          <p class="muted">Метка <span class="s">sudo</span>: опции нужны права администратора.</p>
+          <button class="btn ghost" type="button" id="nmapHide" aria-pressed="false">Скрыть описания</button>
+        </div>
+        <div class="cheat" id="nmapCheat"></div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="n5" data-ans="-sv" data-hint="V от version."><p class="qtext">Какая опция определяет программу и версию на порту?</p></div>
+          <div class="qa" data-id="n6" data-ans="-p-" data-hint="-p и дефис."><p class="qtext">Как проверить все 65535 портов?</p></div>
+          <div class="qa" data-id="n7" data-ans="-sn" data-hint="n от no port scan."><p class="qtext">Какая опция только находит включённые устройства?</p></div>
+          <div class="qa" data-id="n8" data-ans="-on" data-hint="o от output, N от normal."><p class="qtext">Какой опцией сохранить отчёт в файл? (без имени файла)</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="task">
+      <summary><span class="tnum">Тема 4</span><span class="ttitle">Читаем вывод</span><span class="tick">✓</span><span class="chev">›</span></summary>
+      <div class="tbody">
+        <p class="muted">Три команды, от простой к подробной. Цель здесь учебная, адрес выдуман.</p>
+        <div class="ex">
+<pre class="term-out"><span class="cmd">$ nmap 192.168.1.50</span>
+Not shown: 997 closed tcp ports (conn-refused)<span class="n">1</span>
+PORT   STATE    SERVICE
+22/tcp <span class="ok">open</span>     ssh
+25/tcp filtered smtp<span class="n">2</span>
+80/tcp <span class="ok">open</span>     http<span class="n">3</span></pre>
+          <ol>
+            <li>Проверены 1000 популярных портов, 997 закрыты. <code>conn-refused</code>: компьютер ответил отказом (RST).</li>
+            <li>Порт 25 не ответил: скорее всего, его закрывает файрвол.</li>
+            <li>Порт 80 открыт. Название службы nmap пока только угадал по номеру.</li>
+          </ol>
+        </div>
+        <div class="ex">
+<pre class="term-out"><span class="cmd">$ nmap -sV -p 22,80 192.168.1.50</span>
+PORT   STATE SERVICE VERSION<span class="n">1</span>
+22/tcp <span class="ok">open</span>  ssh     OpenSSH 9.6 (protocol 2.0)
+80/tcp <span class="ok">open</span>  http    nginx 1.24.0<span class="n">2</span></pre>
+          <ol>
+            <li><code>-sV</code> добавил столбец VERSION: nmap подключился к каждой программе и узнал её.</li>
+            <li>На порту 80 работает nginx версии 1.24.0. По версии можно проверить, нет ли у неё известных уязвимостей (CVE).</li>
+          </ol>
+        </div>
+        <div class="ex">
+<pre class="term-out"><span class="cmd">$ nmap -p- --open --reason 192.168.1.50</span>
+PORT      STATE SERVICE REASON
+22/tcp    <span class="ok">open</span>  ssh     syn-ack<span class="n">1</span>
+80/tcp    <span class="ok">open</span>  http    syn-ack
+48231/tcp <span class="ok">open</span>  unknown syn-ack<span class="n">2</span></pre>
+          <ol>
+            <li><code>syn-ack</code>: порт ответил «готов к подключению», поэтому он open.</li>
+            <li>Этого порта не было в первом скане: он не входит в 1000 популярных. Его нашёл <code>-p-</code>.</li>
+          </ol>
+        </div>
+        <div class="qs"><span class="kicker">вопросы</span>
+          <div class="qa" data-id="n9" data-ans="open" data-hint="Ответ «готов к подключению»."><p class="qtext">В столбце REASON стоит syn-ack. Какое состояние у порта?</p></div>
+          <div class="qa" data-id="n10" data-ans="48231|48231/tcp" data-hint="Сравните первый и третий пример."><p class="qtext">Какой порт нашёлся только с опцией -p-?</p></div>
+        </div>
+      </div>
+    </details>
+    <div class="done-bar"><span>Ответили на вопросы? Проверьте себя.</span><a class="btn" href="#test">Пройти тест →</a></div>
+  </div>
+  <div class="panel" data-panel="test" hidden>
+    <div class="modes" id="sets" role="tablist" aria-label="Какой тест"></div>
+    <p class="mode-desc">Вопросы с вариантами ответа. В конце можно повторить только ошибки.</p>
+    <div class="trainer" id="quiz"></div>
+  </div>
+</main>
+<footer class="links"><a href="https://www.youtube.com/watch?v=25EjNL9pl5s">Урок по Nmap на YouTube</a><a href="https://github.com/TapeXSec/nmap-course">Команды на GitHub</a><a href="https://t.me/+j7ce2LpdPE1iOTYx">Telegram-канал</a></footer>
+</div>
+<script>
+(function(){
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem('tape-net:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v){ try { localStorage.setItem('tape-net:' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const footer = (...btns) => { const f = el('div', 'qfoot'); f.style.justifyContent = 'center'; f.append(...btns); return f; };
+  const button = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
+
+
+const NMAP_CHEAT = [
+    ['Какие порты', [
+      ['(ничего)', '1000 самых популярных портов'],
+      ['-F', '100 самых популярных, быстро'],
+      ['-p 22', 'один порт'],
+      ['-p 22,80,443', 'список портов'],
+      ['-p 1-1000', 'диапазон портов'],
+      ['-p-', 'все 65535 портов']]],
+    ['Как сканировать', [
+      ['-sT', 'обычное подключение, по умолчанию без sudo'],
+      ['-sS', 'SYN-сканирование, быстрее, по умолчанию с sudo', null, 1],
+      ['-sU', 'UDP-порты, медленно', null, 1],
+      ['-sn', 'только найти включённые устройства, без портов'],
+      ['-Pn', 'считать, что устройство включено, и сразу проверять порты']]],
+    ['Что узнать', [
+      ['-sV', 'программа и версия на порту'],
+      ['-O', 'операционная система', null, 1],
+      ['-sC', 'стандартные скрипты: читают заголовок сайта, ключи SSH'],
+      ['-A', 'всё сразу: версии, ОС, скрипты, маршрут', null, 1]]],
+    ['Вывод', [
+      ['--open', 'только открытые порты'],
+      ['--reason', 'почему у порта такое состояние'],
+      ['-v', 'подробнее во время работы'],
+      ['-oN файл.txt', 'сохранить отчёт в файл'],
+      ['-oA имя', 'сохранить сразу в трёх форматах']]],
+    ['Скорость', [
+      ['-T0 … -T5', 'от самой медленной до самой быстрой'],
+      ['-T3', 'обычная, используется по умолчанию'],
+      ['-T4', 'быстрее, на медленной сети может пропускать порты']]]
+  ];
+const TERMS = [
+    ['Протоколы', [
+      ['Protocol', 'набор правил, по которым программы общаются по сети', 'По-русски: протокол. Как язык и этикет разговора: обе стороны должны знать одни и те же правила, иначе не поймут друг друга.'],
+      ['IP', 'адрес и доставка пакета до нужного компьютера', 'Internet Protocol. Как адрес на конверте: указывает, куда везти. Сам не проверяет, дошло ли письмо.'],
+      ['TCP', 'надёжная доставка с подтверждением', 'Transmission Control Protocol. Сначала договаривается о связи (рукопожатие), нумерует данные и пересылает потерянное. На нём работают сайты, SSH, почта. Как заказное письмо с уведомлением.'],
+      ['UDP', 'быстрая отправка без подтверждения', 'User Datagram Protocol. Отправил и забыл: без рукопожатия и без проверки доставки. Подходит, где важна скорость: звонки, игры, DNS. Поэтому nmap -sU медленный: молчание порта ничего не доказывает.'],
+      ['ICMP', 'служебные сообщения сети', 'Им пользуется ping: «ты тут?» — «тут». Ещё он сообщает об ошибках, например «адрес недоступен».'],
+      ['HTTP', 'загрузка сайтов, без шифрования', 'HyperText Transfer Protocol, порт 80. Данные идут открытым текстом: их видит любой на пути.'],
+      ['HTTPS', 'загрузка сайтов с шифрованием', 'Порт 443. Тот же HTTP внутри TLS. Посторонний видит, к какому сайту вы подключились, но не видит содержимое.'],
+      ['TLS, SSL', 'шифрование соединения', 'Transport Layer Security. SSL — его старое название и старая версия. Замок в адресной строке браузера означает TLS.'],
+      ['SSH', 'защищённый удалённый вход', 'Secure Shell, порт 22. Терминал другого компьютера через сеть, всё зашифровано: пароли, команды, файлы. Пришёл на смену Telnet.'],
+      ['Telnet', 'старый удалённый вход без шифрования', 'Порт 23. Пароль идёт открытым текстом, поэтому сегодня его не используют.'],
+      ['FTP', 'старый способ передачи файлов', 'Порт 21, без шифрования. Сейчас вместо него SFTP, который работает через SSH.'],
+      ['DNS', 'перевод имён сайтов в IP-адреса', 'Domain Name System, порт 53. Телефонная книга интернета: вы вводите example.com, DNS отвечает числовым адресом сервера.'],
+      ['DHCP', 'автоматическая выдача IP-адресов', 'Когда телефон подключается к Wi-Fi, роутер по DHCP выдаёт ему адрес. Порты 67 и 68 (UDP).']]],
+    ['Подключение по TCP', [
+      ['Handshake', 'три сообщения перед началом связи', 'По-русски: рукопожатие. SYN → SYN-ACK → ACK. Только после них начинается передача данных.'],
+      ['SYN', '«хочу подключиться»', 'Synchronize. Первый пакет, который клиент отправляет серверу.'],
+      ['SYN-ACK', '«согласен, подключайся»', 'Ответ сервера на SYN. Для nmap это знак, что порт open. В столбце REASON это syn-ack.'],
+      ['ACK', '«принял»', 'Acknowledgment, подтверждение. Завершает рукопожатие и потом подтверждает каждую порцию данных.'],
+      ['RST', '«здесь никого, отказ»', 'Reset. Так отвечает закрытый порт. Для nmap это closed, в выводе conn-refused или reset.'],
+      ['FIN', '«закончили, закрываю»', 'Вежливое завершение соединения, когда обмен окончен.'],
+      ['No response', 'пакет пропал или его отбросили', 'По-русски: нет ответа. Обычно так поступает файрвол. Для nmap это filtered, в REASON — no-response.'],
+      ['Packet', 'порция данных в сети', 'По-русски: пакет. Данные режутся на небольшие кусочки. У каждого есть адрес отправителя и получателя.'],
+      ['Connection', 'установленная связь двух программ', 'По-русски: соединение. Существует после рукопожатия и до FIN или RST. Список своих соединений: ss -t.']]],
+    ['Адреса и сеть', [
+      ['IP address', 'адрес устройства в сети', 'По-русски: IP-адрес. Например 192.168.1.50. Как номер дома на улице.'],
+      ['Port', 'номер «двери» программы на компьютере', 'По-русски: порт. Число от 0 до 65535. IP выбирает компьютер, порт — программу на нём. Как номер квартиры в доме.'],
+      ['Socket', 'IP-адрес вместе с портом', 'По-русски: сокет. Например 192.168.1.50:8080 — конкретная программа на конкретном компьютере.'],
+      ['localhost', 'этот же компьютер, 127.0.0.1', 'Пакеты на этот адрес не выходят в сеть. Службу на 127.0.0.1 не видно с других устройств.'],
+      ['0.0.0.0', 'все сетевые интерфейсы', 'Служба на 0.0.0.0 принимает подключения и с этого компьютера, и из сети.'],
+      ['Private IP', 'адрес внутри домашней или рабочей сети', 'По-русски: частный адрес. Начинается с 192.168., 10. или 172.16–31. Из интернета напрямую недоступен.'],
+      ['Public IP', 'адрес в интернете', 'По-русски: публичный IP. Обычно один на весь дом, его получает роутер от провайдера.'],
+      ['NAT', 'одна общая «внешность» для всей сети', 'Роутер подменяет адреса: все устройства дома выходят в интернет под одним публичным IP.'],
+      ['Router, Gateway', 'выход из домашней сети наружу', 'По-русски: роутер, шлюз. Часто 192.168.1.1. Узнать свой: ip route, адрес после via.'],
+      ['Subnet, /24', 'группа соседних адресов', 'По-русски: подсеть, /24. /24 значит, что первые три числа общие, меняется только последнее: 192.168.1.0–255, всего 256 адресов.'],
+      ['Subnet mask', 'то же, что /24, в другой записи', 'По-русски: маска подсети. 255.255.255.0 = /24. Показывает, какая часть адреса — номер сети, а какая — номер устройства.'],
+      ['MAC address', 'физический адрес сетевой карты', 'По-русски: MAC-адрес. Задан производителем, работает только внутри локальной сети. Пример: 00:1a:2b:3c:4d:5e.'],
+      ['Interface', 'сетевое подключение компьютера', 'По-русски: интерфейс. Обычно eth0 — кабель, wlan0 — Wi-Fi, lo — localhost. Список: ip a.']]],
+    ['Службы и защита', [
+      ['Service, Daemon', 'программа, работающая в фоне', 'По-русски: служба, демон. Обычно ждёт подключений на своём порту. Имя часто заканчивается на d: sshd, httpd.'],
+      ['Listen', 'ждать подключений на порту', 'По-русски: слушать порт. Если программа слушает порт, nmap увидит его как open. Проверить у себя: ss -tulpn.'],
+      ['Firewall', 'фильтр подключений', 'По-русски: файрвол. Решает, какие пакеты пропустить, а какие отбросить. В Linux это, например, ufw или firewalld.'],
+      ['Banner', 'приветствие службы', 'По-русски: баннер. Многие службы при подключении называют себя и свою версию. По нему nmap -sV и узнаёт программу.'],
+      ['Encryption', 'данные понятны только получателю', 'По-русски: шифрование. Посторонний видит лишь набор байтов. Есть в HTTPS, SSH, VPN.'],
+      ['VPN', 'зашифрованный туннель до другого сервера', 'Сайты видят адрес VPN-сервера, а не ваш. Провайдер видит только, что вы подключены к VPN.'],
+      ['Proxy', 'посредник между вами и сайтом', 'По-русски: прокси. Запросы идут через него. proxychains направляет программы через прокси.'],
+      ['Tor', 'цепочка из трёх серверов', 'Каждый сервер знает только соседей по цепочке, поэтому вас сложно связать с сайтом.'],
+      ['CVE', 'номер известной уязвимости', 'Например CVE-2024-6387 в OpenSSH. Уязвимость — ошибка, которой можно воспользоваться; закрывается обновлением.'],
+      ['Patch', 'исправление в обновлении', 'По-русски: патч. Поэтому систему важно регулярно обновлять.']]]
+  ];
+const PORTS = [
+    ['20, 21', 'FTP', 'передача файлов, без шифрования'],
+    ['22', 'SSH', 'удалённый вход и SFTP, зашифровано'],
+    ['23', 'Telnet', 'старый удалённый вход, без шифрования'],
+    ['25', 'SMTP', 'пересылка почты между серверами'],
+    ['53', 'DNS', 'имена сайтов → IP-адреса (UDP и TCP)'],
+    ['67, 68', 'DHCP', 'автоматическая выдача адресов (UDP)'],
+    ['80', 'HTTP', 'сайты без шифрования'],
+    ['110', 'POP3', 'скачивание почты'],
+    ['123', 'NTP', 'синхронизация времени (UDP)'],
+    ['143', 'IMAP', 'почта с хранением на сервере'],
+    ['443', 'HTTPS', 'сайты с шифрованием'],
+    ['445', 'SMB', 'общие папки и принтеры Windows'],
+    ['587', 'SMTP', 'отправка почты из почтовой программы'],
+    ['993', 'IMAPS', 'IMAP с шифрованием'],
+    ['3306', 'MySQL', 'база данных'],
+    ['3389', 'RDP', 'удалённый рабочий стол Windows'],
+    ['5353', 'mDNS', 'поиск устройств в домашней сети (UDP)'],
+    ['5432', 'PostgreSQL', 'база данных'],
+    ['8080', 'HTTP', 'запасной порт для сайтов и тестовых серверов']
+  ];
+const NMAP_Q = [
+    ['Что делает -sV?', 'Узнаёт программу и версию на порту', ['Проверяет все порты', 'Узнаёт операционную систему', 'Показывает только открытые порты'], 'V от слова version: версия программы.'],
+    ['Как проверить все 65535 портов?', '-p-', ['-F', '-A', '-p 1000'], 'Дефис после -p без чисел значит «все порты».'],
+    ['Сколько портов nmap проверяет без опций?', '1000 самых популярных', ['100', 'Все 65535', '10'], 'Без опций проверяются 1000 популярных. -F сокращает до 100.'],
+    ['Что даёт -F?', '100 самых популярных портов', ['Полное сканирование', 'Поиск файрвола', 'Сохранение в файл'], 'F от fast: быстро.'],
+    ['Порт в состоянии filtered значит…', 'Ответа нет, скорее всего, пакеты блокирует файрвол', ['На порту работает программа', 'Компьютер выключен', 'Компьютер ответил, что порт закрыт'], 'filtered значит «отфильтрован»: ответ не дошёл.'],
+    ['Порт в состоянии closed значит…', 'Компьютер ответил, но программы на порту нет', ['Порт блокирует файрвол', 'На порту работает программа', 'Адрес не существует'], 'Компьютер доступен, просто этот порт никто не слушает.'],
+    ['Как только найти включённые устройства, не проверяя порты?', '-sn', ['-sV', '-O', '--open'], 'n от no port scan: без сканирования портов.'],
+    ['Какой из этих опций нужен sudo?', '-O', ['--open', '-p 80', '-sT'], 'Определение ОС требует прав администратора. Ещё sudo нужен для -sS и -sU.'],
+    ['Как сохранить отчёт в файл?', '-oN файл.txt', ['-v', '--reason', '-F файл.txt'], 'o от output, N от normal: обычный текстовый отчёт.'],
+    ['Что показывает --reason?', 'Почему у порта такое состояние', ['Причину ошибки nmap', 'Только закрытые порты', 'Версию программы'], 'Например syn-ack: порт ответил «готов к подключению».'],
+    ['Что сканирует -sU?', 'UDP-порты', ['Порты, открытые для пользователя', 'Только порт 53', 'Устройства в сети'], 'U от UDP. Это медленно, лучше указывать конкретные порты.'],
+    ['Что включает -A?', 'Версии, ОС, скрипты и маршрут сразу', ['Все порты', 'Автоматическое ускорение', 'Только активные устройства'], 'A от aggressive: сразу много проверок. Без sudo не будет ОС и маршрута.'],
+    ['Чем -sS отличается от -sT?', '-sS быстрее и требует sudo', ['-sS сканирует UDP', '-sT требует sudo', 'Ничем'], '-sT делает обычное подключение и работает без прав администратора.'],
+    ['Что значит цель 192.168.1.0/24?', 'Вся подсеть: 256 адресов', ['Один адрес', 'Адреса с 0 по 24', '24 порта на адресе'], '/24 значит, что меняется только последнее число адреса.'],
+    ['Что делает -T4?', 'Сканирует быстрее, но на медленной сети может пропускать порты', ['Проверяет 4 порта', 'Сканирует 4 раза', 'Делает паузу 4 секунды'], 'T от timing. По умолчанию -T3.'],
+    ['В столбце REASON стоит syn-ack. Какое это состояние?', 'open', ['closed', 'filtered', 'unknown'], 'syn-ack — ответ «готов к подключению», значит порт открыт.']
+  ];
+const TERM_Q = [
+    ['Что такое SSH?', 'Защищённый удалённый вход на другой компьютер', ['Протокол загрузки сайтов', 'Перевод имён сайтов в IP', 'Шифрование Wi-Fi'], 'Secure Shell: терминал другого компьютера через сеть, всё зашифровано.'],
+    ['Чем UDP отличается от TCP?', 'UDP отправляет без подтверждения доставки', ['UDP всегда шифрует данные', 'UDP медленнее и надёжнее', 'UDP работает только в локальной сети'], 'TCP подтверждает и пересылает потерянное, UDP — «отправил и забыл», зато быстрее.'],
+    ['Что делает DNS?', 'Переводит имена сайтов в IP-адреса', ['Шифрует соединение', 'Выдаёт адреса устройствам', 'Проверяет пароли'], 'Телефонная книга интернета, порт 53. Адреса устройствам выдаёт DHCP.'],
+    ['Порядок TCP-рукопожатия?', 'SYN → SYN-ACK → ACK', ['ACK → SYN → FIN', 'SYN → RST → ACK', 'SYN-ACK → SYN → ACK'], 'Клиент: «хочу», сервер: «согласен», клиент: «принял».'],
+    ['Что означает ответ SYN-ACK?', '«Согласен, подключайся» — порт открыт', ['«Здесь никого»', '«Закрываю соединение»', 'Пакет потерялся'], 'Поэтому для nmap syn-ack = open.'],
+    ['Что отвечает закрытый порт?', 'RST', ['SYN-ACK', 'ACK', 'Ничего'], 'RST — «здесь никого». Ничего не отвечает обычно порт за файрволом.'],
+    ['Почему SSH работает на порту 22?', 'Автор выбрал свободный номер между FTP (21) и Telnet (23) и зарегистрировал его', ['22 — самый быстрый порт', 'Так решил Linux', 'Этот номер случайный и меняется'], 'SSH должен был заменить FTP и Telnet, и номер «встал» между ними.'],
+    ['Какой порт обычно у HTTPS?', '443', ['80', '22', '53'], '80 — HTTP без шифрования, 22 — SSH, 53 — DNS.'],
+    ['Какой порт у DNS?', '53', ['25', '443', '21'], '25 — почта, 443 — HTTPS, 21 — FTP.'],
+    ['Что такое порт?', 'Номер «двери» программы на компьютере', ['Адрес компьютера в сети', 'Разъём для кабеля', 'Скорость соединения'], 'IP выбирает компьютер, порт — программу на нём.'],
+    ['Что такое 127.0.0.1?', 'Этот же компьютер (localhost)', ['Адрес роутера', 'Любой адрес в интернете', 'Адрес DNS-сервера'], 'Пакеты на этот адрес не покидают компьютер.'],
+    ['Что значит, что служба слушает 0.0.0.0?', 'Принимает подключения со всех интерфейсов, в том числе из сети', ['Служба выключена', 'Принимает только с этого компьютера', 'У службы нет адреса'], 'Только с этого компьютера — это 127.0.0.1.'],
+    ['Кто занимает порты 0–1023 в Linux?', 'Только root', ['Любой пользователь', 'Только браузер', 'Никто, они запрещены'], 'Это системные порты для известных служб.'],
+    ['Чем HTTPS отличается от HTTP?', 'HTTPS шифрует данные через TLS', ['HTTPS быстрее', 'HTTPS работает без сервера', 'Ничем, это одно и то же'], 'Посторонний видит сайт, но не содержимое.'],
+    ['Что делает файрвол?', 'Решает, какие подключения пропустить', ['Ускоряет интернет', 'Выдаёт IP-адреса', 'Переводит имена сайтов'], 'Порт за файрволом nmap видит как filtered.'],
+    ['Что такое NAT?', 'Все устройства дома выходят в интернет под одним IP', ['Шифрование трафика', 'Вид кабеля', 'Протокол почты'], 'Роутер подменяет адреса внутренних устройств на свой публичный.'],
+    ['Почему Telnet больше не используют?', 'Он передаёт пароли открытым текстом', ['Он слишком быстрый', 'Он работает только в Windows', 'Он занимает много портов'], 'Его заменил SSH, где всё зашифровано.'],
+    ['Что такое CVE?', 'Номер известной уязвимости', ['Вид файрвола', 'Протокол шифрования', 'Тип порта'], 'Уязвимости закрывают обновлением — патчем.']
+  ];
+
+  /* ---------- прогресс ---------- */
+  const doneSet = room => new Set(store.get('done:' + room, []));
+  function mark(room, id){
+    const s = doneSet(room); if (s.has(id)) return;
+    s.add(id); store.set('done:' + room, Array.from(s)); refresh();
+  }
+  function refresh(){
+    let all = 0, got = 0;
+    ['terms', 'nmap'].forEach(room => {
+      const s = doneSet(room), ids = $$('[data-panel="' + room + '"] .qa').map(x => x.dataset.id);
+      const ok = ids.filter(i => s.has(i)).length; all += ids.length; got += ok;
+      $('[data-count="' + room + '"]').textContent = ok + '/' + ids.length;
+      $$('[data-panel="' + room + '"] details.task').forEach(t => {
+        const q = $$('.qa', t).map(x => x.dataset.id); t.classList.toggle('done', q.length > 0 && q.every(i => s.has(i)));
+      });
+    });
+    const test = doneSet('test').has('quiz') ? 1 : 0, pct = Math.round((got + test) / (all + 1) * 100);
+    $('#prog i').style.width = pct + '%'; $('#prog span').textContent = 'Пройдено ' + pct + '%';
+  }
+  function copyBtn(score, n){
+    const b = button('btn ghost', 'Скопировать результат', async () => {
+      const t = 'Тест по сети и Nmap: ' + score + ' из ' + n + ' 🎯'; let ok = false;
+      try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+        const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select();
+        try { ok = document.execCommand('copy'); } catch (e2) {} a.remove();
+      }
+      b.textContent = ok ? 'Скопировано' : 'Не вышло, сделайте скриншот';
+      setTimeout(() => { b.textContent = 'Скопировать результат'; }, 2200);
+    });
+    return b;
+  }
+
+  /* ---------- вопросы в заданиях ---------- */
+  const norm = v => v.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+  $$('.qa').forEach(qa => {
+    const room = qa.closest('.panel').dataset.panel;
+    const answers = qa.dataset.ans.split('|').map(norm);
+    const form = el('form');
+    const inp = el('input', 'field'); inp.id = 'qa-' + qa.dataset.id; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = 'Ответ';
+    inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('aria-label', $('.qtext', qa).textContent);
+    const go = el('button', 'btn', 'Ответить'); go.type = 'submit';
+    form.append(inp, go);
+    const msg = el('span', 'msg'); msg.setAttribute('aria-live', 'polite');
+    qa.append(form, msg);
+    if (qa.dataset.hint) {
+      const hb = button('btn ghost', 'Подсказка', () => { msg.textContent = 'Подсказка: ' + qa.dataset.hint; qa.classList.remove('bad'); });
+      form.append(hb);
+    }
+    const solved = () => { qa.classList.remove('bad'); qa.classList.add('ok'); inp.disabled = true; go.disabled = true; msg.textContent = '✓ Верно'; };
+    if (doneSet(room).has(qa.dataset.id)) { inp.value = qa.dataset.ans.split('|')[0]; solved(); }
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (answers.includes(norm(inp.value))) { solved(); mark(room, qa.dataset.id); }
+      else { qa.classList.remove('bad'); void qa.offsetWidth; qa.classList.add('bad'); msg.textContent = inp.value.trim() ? 'Неверно, попробуйте ещё.' : 'Введите ответ.'; }
+    });
+  });
+
+  /* ---------- списки с самопроверкой ---------- */
+  function renderList(box, groups, opts){
+    box.textContent = '';
+    const q = (opts.query || '').trim().toLowerCase();
+    let shown = 0;
+    groups.forEach(([title, rows]) => {
+      const hit = rows.filter(r => !q || (r[0] + ' ' + r[1] + ' ' + (r[2] || '')).toLowerCase().includes(q));
+      if (!hit.length) return;
+      const g = el('div', 'cgroup');
+      if (opts.titles) g.append(el('h3', null, title));
+      hit.forEach(([head, short, more, sudo]) => {
+        const row = el('div', 'crow'); row.tabIndex = box.classList.contains('hide') ? 0 : -1;
+        row.append(el(opts.mono ? 'code' : 'span', opts.mono ? null : 'term', head));
+        if (more) {
+          const body = el('div', 'body'); body.append(el('span', 'm', short));
+          const d = el('details'); d.append(el('summary', null, 'подробнее'), el('p', null, more));
+          body.append(d); row.append(body);
+        } else row.append(el('span', 'm', short));
+        const tag = el('span'); if (sudo) { tag.className = 's'; tag.textContent = 'sudo'; } row.append(tag);
+        const reveal = () => { if (box.classList.contains('hide')) row.classList.toggle('shown'); };
+        row.addEventListener('click', e => { if (!e.target.closest('details') || !row.classList.contains('shown')) reveal(); });
+        row.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === row && box.classList.contains('hide')) { e.preventDefault(); reveal(); } });
+        g.append(row); shown++;
+      });
+      box.append(g);
+    });
+    if (!shown && opts.emptyText) box.append(el('p', 'empty', opts.emptyText));
+    return shown;
+  }
+  function hideToggle(btn, boxes){
+    btn.addEventListener('click', () => {
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      boxes().forEach(box => { box.classList.toggle('hide', on); $$('.crow', box).forEach(r => { r.classList.remove('shown'); r.tabIndex = on ? 0 : -1; }); });
+      btn.textContent = on ? 'Показать описания' : 'Скрыть описания';
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+
+  /* ---------- тест ---------- */
+  function makeQuiz(box, Q, key, onDone){
+    let order = [], idx = 0, score = 0, wrong = [], full = true;
+    function start(list){ full = !list; order = shuffle(list || Q.map((_, i) => i)); idx = 0; score = 0; wrong = []; show(); }
+    function show(){
+      box.textContent = '';
+      let answered = false;
+      const item = Q[order[idx]], right = item[1], why = item[3];
+      const head = el('div', 'qhead'); const sc = el('span', null, 'Верно: ' + score);
+      head.append(el('span', null, (full ? 'Вопрос ' : 'Повтор ошибок: ') + (idx + 1) + ' из ' + order.length), sc);
+      const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = (idx / order.length * 100) + '%'; bar.append(fill);
+      const opts = el('div', 'opts');
+      const fb = el('p', 'fb'); fb.hidden = true;
+      const next = button('btn', idx + 1 < order.length ? 'Дальше' : 'Результат', () => { idx++; if (idx < order.length) show(); else finish(); });
+      next.hidden = true;
+      const foot = el('div', 'qfoot'); foot.append(next);
+      shuffle([right].concat(item[2])).forEach(text => {
+        const b = button('opt' + (/^(-|\d)/.test(text) ? ' mono' : ''), text, () => {
+          if (answered) return; answered = true;
+          const ok = text === right; if (ok) score++; else wrong.push(order[idx]);
+          $$('.opt', opts).forEach(o => { o.disabled = true; if (o.textContent === right) o.classList.add('right'); });
+          if (!ok) b.classList.add('wrong');
+          fb.textContent = (ok ? 'Верно. ' : 'Нет. Правильно: ' + right + '. ') + why; fb.hidden = false;
+          sc.textContent = 'Верно: ' + score;
+          next.hidden = false; next.focus();
+        });
+        opts.append(b);
+      });
+      box.append(head, bar, el('p', 'q', item[0]), opts, fb, foot);
+    }
+    function finish(){
+      box.textContent = '';
+      const n = order.length, r = el('div', 'result');
+      if (full) {
+        const best = Math.max(store.get(key, 0), score); store.set(key, best);
+        const msg = score === n ? 'Отлично, всё верно.' : score >= n * 0.7 ? 'Хорошо. Повторите ошибки, пока они свежие.' : 'Повторите ошибки, потом пройдите тест ещё раз.';
+        r.append(el('span', 'kicker', 'результат'), el('span', 'big', score + ' из ' + n), el('p', null, msg), el('p', 'note', 'Лучший результат: ' + best + ' из ' + Q.length));
+        onDone();
+      } else {
+        r.append(el('span', 'kicker', 'повтор ошибок'), el('span', 'big', score + ' из ' + n), el('p', null, score === n ? 'Все ошибки исправлены.' : 'Осталось ошибок: ' + (n - score) + '.'));
+      }
+      const btns = [];
+      if (wrong.length) { const w = wrong.slice(); btns.push(button('btn', 'Повторить ошибки (' + w.length + ')', () => start(w))); }
+      btns.push(button('btn ghost', 'Пройти весь тест заново', () => start()));
+      if (full) btns.push(copyBtn(score, n));
+      box.append(r, footer(...btns));
+    }
+    start();
+  }
+
+
+  renderList($('#nmapCheat'), NMAP_CHEAT, {mono: true, titles: true});
+  hideToggle($('#nmapHide'), () => [$('#nmapCheat')]);
+  const termBoxes = () => $$('.term-box');
+  function drawTerms(){
+    const q = $('#termSearch').value; let total = 0;
+    termBoxes().forEach(box => {
+      const n = renderList(box, [TERMS[+box.dataset.group]], {query: q}); total += n;
+      if (box.classList.contains('hide')) $$('.crow', box).forEach(x => { x.tabIndex = 0; });
+      if (q.trim()) box.closest('details.task').open = n > 0;
+    });
+    $('#noTerm').hidden = !q.trim() || total > 0;
+  }
+  $('#termSearch').addEventListener('input', drawTerms);
+  hideToggle($('#termHide'), termBoxes);
+  drawTerms();
+  PORTS.forEach(([n, s, d]) => { const tr = el('tr'); tr.append(el('td', 'num', n), el('td', null, s), el('td', null, d)); $('#portRows').append(tr); });
+
+  /* ---------- вкладка «Тест» ---------- */
+  const SETS = {all: ['Всё вместе', TERM_Q.concat(NMAP_Q)], terms: ['Термины сети', TERM_Q], nmap: ['Nmap', NMAP_Q]};
+  function openSet(k){
+    $$('#sets button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.set === k)));
+    makeQuiz($('#quiz'), SETS[k][1], 'best:' + k, () => mark('test', 'quiz'));
+  }
+  Object.keys(SETS).forEach(k => { const b = button(null, SETS[k][0] + ' · ' + SETS[k][1].length, () => openSet(k)); b.dataset.set = k; b.setAttribute('role', 'tab'); $('#sets').append(b); });
+  openSet('all');
+
+  /* ---------- вкладки ---------- */
+  function route(){
+    const h = location.hash.slice(1), tab = ['terms', 'nmap', 'test'].includes(h) ? h : 'terms';
+    $$('.panel').forEach(p => { p.hidden = p.dataset.panel !== tab; });
+    $$('.room-tabs a').forEach(a => { if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
+  window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+  route(); refresh();
+})();
+</script>
+</body>
+</html>
